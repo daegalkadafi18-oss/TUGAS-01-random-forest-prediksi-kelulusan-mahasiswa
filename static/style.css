@@ -1,0 +1,30 @@
+:root{--g:#5a9e1f;--gl:#92d050;--bg:#f5f8f1;--card:#fff;--tx:#1f2a17;--mu:#5c6b52;--bd:#d9e4cc;--red:#d9604f}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+header{background:linear-gradient(120deg,#3d7a12,#7cc23c);color:#fff;padding:28px 20px}
+header h1{margin:0 0 4px;font-size:1.6rem}header p{margin:0;opacity:.92}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px 20px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+h2{margin:0 0 10px;font-size:1.2rem;color:#3d7a12}h3{margin:14px 0 6px;font-size:1.02rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border:1px solid var(--bd);padding:5px 9px;text-align:center;white-space:nowrap}
+th{background:#e4f1d4}td.l{text-align:left}
+tr.feat td{background:#f1f7ea;font-weight:600}
+.pill{display:inline-block;padding:2px 12px;border-radius:99px;color:#fff;font-weight:600;font-size:.85rem}
+.ya{background:#6fb52c}.tidak{background:var(--red)}
+form .row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:12px}
+label{display:flex;flex-direction:column;font-size:.82rem;color:var(--mu);gap:3px}
+input,select{padding:7px 9px;border:1px solid var(--bd);border-radius:7px;font-size:.95rem;min-width:130px;background:#fff}
+button{background:var(--g);color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:.95rem;cursor:pointer;font-weight:600}
+button.alt{background:#fff;color:var(--g);border:1px solid var(--g)}
+button:hover{filter:brightness(1.07)}
+details{border:1px solid var(--bd);border-radius:8px;margin:8px 0;padding:6px 12px;background:#fbfdf8}
+summary{cursor:pointer;font-weight:600;color:#3d7a12}
+code,.formula{font-family:Consolas,monospace;font-size:.82rem;background:#f1f5ec;border-radius:4px;padding:1px 5px}
+.formula{display:block;margin:3px 0;padding:4px 8px;overflow-x:auto;white-space:nowrap}
+.tree{overflow-x:auto;text-align:center;border:1px dashed var(--bd);border-radius:10px;padding:8px;background:#fff}
+.result{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.big{font-size:1.5rem;font-weight:700}
+.note{color:var(--mu);font-size:.85rem}
+footer{text-align:center;color:var(--mu);font-size:.8rem;padding:18px}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Random Forest – Prediksi Kelulusan Mata Kuliah</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>Simulasi Random Forest</h1>
+  <p>Klasifikasi kelulusan mahasiswa pada mata kuliah Sistem Operasi (bootstrap → entropy → gain ratio → pohon → voting)</p>
+</header>
+<main>
+
+<section class="card">
+  <h2>1. Data Latih (Tabel 1)</h2>
+  <p class="note">14 data mahasiswa dengan 4 atribut dan 1 label <b>{{ rf.TARGET }}</b>.</p>
+  <div class="scroll"><table>
+    <tr><th>No</th>{% for f in rf.FEATURES %}<th>{{ f.replace('_',' ') }}</th>{% endfor %}<th>{{ rf.TARGET }}</th></tr>
+    {% for r in rf.DATASET %}<tr><td>{{ r.No }}</td>{% for f in rf.FEATURES %}<td>{{ r[f] }}</td>{% endfor %}
+      <td><span class="pill {{ r[rf.TARGET]|lower }}">{{ r[rf.TARGET] }}</span></td></tr>{% endfor %}
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>2. Parameter &amp; Data Uji</h2>
+  <form method="post">
+    <div class="row">
+      <label>Jumlah pohon<input type="number" name="n_trees" min="1" max="15" value="{{ n_trees }}"></label>
+      <label>m (atribut acak per node)<input type="number" name="m" min="1" max="{{ rf.FEATURES|length }}" value="{{ m }}"></label>
+      <label>Seed (angka acak)<input type="number" name="seed" value="{{ seed }}"></label>
+    </div>
+    <div class="row">
+      {% for f in rf.FEATURES %}
+      <label>{{ f.replace('_',' ') }}
+        <select name="{{ f }}">{% for v in rf.FEATURE_VALUES[f] %}<option {{ 'selected' if x[f]==v }}>{{ v }}</option>{% endfor %}</select>
+      </label>{% endfor %}
+    </div>
+    <div class="row">
+      <button type="submit">Jalankan Simulasi</button>
+      <button type="submit" name="acak" value="1" class="alt">Acak Ulang (seed baru)</button>
+    </div>
+    <p class="note">Seed <b>70</b>, 3 pohon, m = 2 menghasilkan hasil yang sama persis dengan perhitungan manual di laporan{% if not is_default %} (saat ini memakai seed lain){% endif %}.</p>
+  </form>
+</section>
+
+<section class="card">
+  <h2>3. Hasil Prediksi (Mayoritas Vote)</h2>
+  <div class="result">
+    <div>Data uji: {% for f in rf.FEATURES %}<code>{{ f.replace('_',' ') }}: {{ x[f] }}</code> {% endfor %}</div>
+  </div>
+  <div class="scroll"><table style="max-width:420px;margin:12px 0">
+    <tr><th>Pohon Keputusan</th><th>Hasil</th></tr>
+    {% for v in votes %}<tr><td>{{ v.tree }}</td><td><span class="pill {{ v.label|lower }}">{{ v.label }}</span></td></tr>{% endfor %}
+  </table></div>
+  <p class="big">Prediksi akhir:
+    <span class="pill {{ 'ya' if final.startswith('Ya') else 'tidak' }}" style="font-size:1.1rem">{{ 'LULUS' if final.startswith('Ya') else 'TIDAK LULUS' }}</span></p>
+  <p class="note">Suara "Ya": {{ counts['Ya'] }} · suara "Tidak": {{ counts['Tidak'] }}.
+    {% if oob is not none %}Akurasi Out-of-Bag (data yang tidak terambil bootstrap): <b>{{ '%.1f'|format(oob*100) }}%</b> dari {{ oob_n }} data.{% endif %}</p>
+</section>
+
+{% for t in forest %}
+<section class="card">
+  <h2>Pohon Keputusan {{ t.index }}</h2>
+  <h3>Hasil bootstrap sampling (n = 14, dengan pengembalian)</h3>
+  <div class="scroll"><table>
+    <tr><th>No</th>{% for f in rf.FEATURES %}<th>{{ f.replace('_',' ') }}</th>{% endfor %}<th>{{ rf.TARGET }}</th></tr>
+    {% for r in t.bootstrap %}<tr><td>{{ r.No }}</td>{% for f in rf.FEATURES %}<td>{{ r[f] }}</td>{% endfor %}<td>{{ r[rf.TARGET] }}</td></tr>{% endfor %}
+  </table></div>
+  <p class="note">Data out-of-bag: {{ t.oob|map(attribute='No')|join(', ') or '-' }}</p>
+
+  <h3>Perhitungan tiap node</h3>
+  {% for nd in t.nodes %}
+  <details {{ 'open' if loop.first }}>
+    <summary>Node {{ nd.id }}{% if nd.path %} — {{ nd.path.replace('_',' ') }}{% else %} (root){% endif %}
+      · jumlah {{ nd.n }} (Tidak {{ nd.counts[0] }}, Ya {{ nd.counts[1] }})
+      {% if nd.leaf %}→ <span class="pill {{ nd.label|lower }}">{{ nd.label }}</span>{% else %}→ pilih <b>{{ nd.best.replace('_',' ') }}</b>{% endif %}</summary>
+    {% if nd.leaf %}
+      <p class="note">{{ nd.reason }}.</p>
+    {% else %}
+      <p>Atribut acak (m = {{ m }}): <b>{{ nd.candidates|map(attribute='feature')|map('replace','_',' ')|join(', ') }}</b></p>
+      <span class="formula">Entropy(Total) = {{ nd.entropy_formula }}</span>
+      {% for c in nd.candidates %}
+        <h3>{{ c.feature.replace('_',' ') }}</h3>
+        {% for v in c['values'] %}<span class="formula">Entropy {{ v.value }} = {{ v.entropy_formula }}</span>{% endfor %}
+        <span class="formula">Gain = {{ c.gain_formula }}</span>
+        <span class="formula">Split Info = {{ c.split_formula }}</span>
+        <span class="formula">Gain Ratio = {{ c.ratio_formula }}</span>
+      {% endfor %}
+      <div class="scroll"><table style="margin-top:10px">
+        <tr><th>Node {{ nd.id }}</th><th></th><th>Jumlah</th><th>Tidak</th><th>Ya</th><th>Entropy</th><th>Gain</th><th>Split Info</th><th>Gain Ratio</th></tr>
+        <tr><td class="l">Total</td><td></td><td>{{ nd.n }}</td><td>{{ nd.counts[0] }}</td><td>{{ nd.counts[1] }}</td><td>{{ nd.entropy|f6 }}</td><td></td><td></td><td></td></tr>
+        {% for c in nd.candidates %}
+          <tr class="feat"><td class="l">{{ c.feature.replace('_',' ') }}</td><td></td><td></td><td></td><td></td><td></td>
+            <td>{{ c.gain|f6 }}</td><td>{{ c.split_info|f6 }}</td><td>{{ c.gain_ratio|f6 }}</td></tr>
+          {% for v in c['values'] %}<tr><td></td><td class="l">{{ v.value }}</td><td>{{ v.n }}</td><td>{{ v.counts[0] }}</td><td>{{ v.counts[1] }}</td><td>{{ v.entropy|f6 }}</td><td></td><td>{{ v.split_part|f6 }}</td><td></td></tr>{% endfor %}
+        {% endfor %}
+      </table></div>
+      <p class="note">Gain Ratio tertinggi → atribut <b>{{ nd.best.replace('_',' ') }}</b> dijadikan node.</p>
+    {% endif %}
+  </details>
+  {% endfor %}
+
+  <h3>Struktur pohon (jalur data uji ditandai oranye)</h3>
+  <div class="tree">{{ t.svg|safe }}</div>
+  <p>Hasil pohon {{ t.index }}: <span class="pill {{ t.pred|lower }}">{{ t.pred }}</span></p>
+</section>
+{% endfor %}
+
+</main>
+<footer>Simulasi Random Forest · Python + Flask · algoritme ditulis manual di rf.py tanpa library machine learning</footer>
+</body>
+</html>

@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: random-forest-kelulusan-sistem-operasi
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
